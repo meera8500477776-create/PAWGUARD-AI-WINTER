@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 MODEL = "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-ap10k_pt-aic-coco_210e-256x256-7a041aa1_20230206.zip"
-LINKS = [(0,1),(0,2),(1,2),(2,3),(3,4),(3,5),(5,6),(6,7),(3,8),(8,9),(9,10),(4,11),(11,12),(12,13),(4,14),(14,15),(15,16)]
+LINKS = [(0,1),(0,2),(1,2),(2,3),(3,4),(3,5),(5,7),(7,9),(3,6),(6,8),(8,10),(4,11),(11,13),(13,15),(4,12),(12,14),(14,16)]
 
 def visible_points(points, scores, threshold):
     return [{"index": i, "x": float(p[0]), "y": float(p[1]), "confidence": float(s)}
