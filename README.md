@@ -21,6 +21,13 @@ Winter exposure, fragmented animal sightings and disconnected rescue resources c
 > [!IMPORTANT]
 > Research and hackathon prototype. Rescue operations, shelter examples, donations and adoption workflows are demonstrations, not real dispatch, payments or veterinary advice.
 
+## Visual showcase
+
+<p align="center"><img src="docs/assets/vision-gallery.svg" width="100%" alt="Illustrated detection, classification, pose and segmentation capabilities"></p>
+<p align="center"><img src="docs/assets/rescue-gallery.svg" width="100%" alt="Illustrated reporting, weather, human review and shelter workflow"></p>
+
+*Original conceptual illustrations, not screenshots or measured model outputs.*
+
 ## The platform
 
 | Intelligence layer | Capability | Implementation |
