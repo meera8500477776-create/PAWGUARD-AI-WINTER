@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from backend import main,auth
-from backend.rescue_app import app
+from backend.analytics_app import app
 def test_lifecycle(tmp_path,monkeypatch):
     monkeypatch.setattr(main,"DB",tmp_path/"rescue.db")
     with TestClient(app) as c:
@@ -14,6 +14,8 @@ def test_lifecycle(tmp_path,monkeypatch):
             return {"Authorization":"Bearer "+t}
         a,v=headers("a"),headers("v")
         assert c.post("/api/rescue/m/assign",headers=v,json={"volunteer_id":"v"}).status_code==403
+        assert c.post("/api/rescue/m/assign",headers=a,json={"volunteer_id":"v"}).status_code==409
+        assert c.put("/api/community/volunteers/me",headers=v,json={"display_name":"Demo volunteer","available":True}).status_code==200
         assert c.post("/api/rescue/m/assign",headers=a,json={"volunteer_id":"v"}).status_code==200
         assert c.post("/api/rescue/m/status",headers=v,json={"status":"completed"}).status_code==409
         for state in ["accepted","en_route","animal_secured","at_shelter","completed"]:
