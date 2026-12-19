@@ -5,6 +5,10 @@ from backend import main,auth
 def run():
     main.init()
     auth.init_auth()
+    with main.db() as c:
+        if c.execute("SELECT 1 FROM users WHERE role='administrator'").fetchone():
+            print("Administrator already exists; no changes made")
+            return
     email=auth.email_key(input("Administrator email: "))
     password=getpass.getpass("Password (12-128 characters): ")
     if not 12<=len(password)<=128 or password!=getpass.getpass("Repeat password: "):
