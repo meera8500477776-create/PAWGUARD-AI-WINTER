@@ -37,6 +37,11 @@ jobs:
             curl --retry 30 --retry-connrefused --retry-delay 1 --fail "$url"
           done
           export PAWGUARD_CI_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
-          python -c 'import os; from backend import main,auth; c=main.db(); exec("with c as db:\\n db.execute(\"INSERT INTO users VALUES(?,?,?,?)\",(\"ci-admin\",\"ci-admin@example.test\",auth.password_hash(os.environ[\"PAWGUARD_CI_ADMIN_PASSWORD\"]),\"administrator\"))")'
+          python - <<'PY'
+          import os
+          from backend import main, auth
+          with main.db() as db:
+              db.execute("INSERT INTO users VALUES(?,?,?,?)", ("ci-admin", "ci-admin@example.test", auth.password_hash(os.environ["PAWGUARD_CI_ADMIN_PASSWORD"]), "administrator"))
+          PY
           cd frontend
           npx playwright test e2e/demo.spec.cjs --workers=1
