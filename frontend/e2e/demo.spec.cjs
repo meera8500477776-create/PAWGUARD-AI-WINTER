@@ -25,3 +25,32 @@ test('fresh citizen can register and navigate community features',async({page})=
  await page.goto('http://127.0.0.1:5173/command');
  await expect(page.getByRole('heading',{name:'Authorized rescue coordinators only'})).toBeVisible();
 });
+
+test('seeded community supports adoption and simulated giving',async({page,request})=>{
+ const login=await request.post('http://127.0.0.1:8000/api/auth/login',{data:{email:'ci-admin@example.test',password:process.env.PAWGUARD_CI_ADMIN_PASSWORD}});
+ expect(login.ok()).toBeTruthy();
+ const {access_token}=await login.json();
+ const seed=await request.post('http://127.0.0.1:8000/api/demo/seed',{headers:{Authorization:'Bearer '+access_token}});
+ expect(seed.ok()).toBeTruthy();
+ await page.goto('http://127.0.0.1:5173/account');
+ await page.getByRole('button',{name:'Register',exact:true}).click();
+ await page.getByLabel('Email address').fill('community-'+Date.now()+'@example.test');
+ await page.locator('input[name=password]').fill('Demo-test-password-2026!');
+ await page.getByRole('button',{name:'Create account'}).click();
+ await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
+ await page.goto('http://127.0.0.1:5173/adoption');
+ const animal=page.locator('article').filter({has:page.getByRole('heading',{name:'Milo',exact:true})});
+ await animal.getByLabel('Application note').fill('CI demonstration application');
+ await animal.getByRole('button',{name:'Apply to adopt (demo)'}).click();
+ await expect(page.getByRole('status')).toContainText('Demo record saved');
+ await page.getByRole('button',{name:'Applications',exact:true}).click();
+ await expect(page.getByText('CI demonstration application',{exact:true})).toBeVisible();
+ await page.goto('http://127.0.0.1:5173/donations');
+ const campaign=page.locator('article').filter({has:page.getByRole('heading',{name:/Winter blankets/i})});
+ await campaign.getByLabel('Simulated amount (INR)').fill('250');
+ page.once('dialog',d=>d.accept());
+ await campaign.getByRole('button',{name:'Record demo pledge'}).click();
+ await expect(page.getByRole('status')).toContainText('No payment processed');
+ await page.getByRole('button',{name:'Contribution history',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Export demo record'})).toBeVisible();
+});
