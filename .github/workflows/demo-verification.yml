@@ -24,3 +24,17 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+
+      - run: npm install --no-save @playwright/test
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Start application and run browser smoke test
+        run: |
+          python -m uvicorn backend.analytics_app:app --host 127.0.0.1 --port 8000 > /tmp/pawguard-backend.log 2>&1 &
+          (cd frontend && npm run dev -- --host 127.0.0.1 --port 5173 --strictPort) > /tmp/pawguard-frontend.log 2>&1 &
+          for url in http://127.0.0.1:8000/health http://127.0.0.1:5173/; do
+            curl --retry 30 --retry-connrefused --retry-delay 1 --fail "$url"
+          done
+          cd frontend
+          npx playwright test e2e/demo.spec.cjs --workers=1
