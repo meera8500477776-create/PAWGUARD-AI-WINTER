@@ -1,66 +1,54 @@
 # PAWGUARD AI — Every Paw Deserves Warmth
 
-> They cannot ask for help. But AI can help us notice them.
+An animal welfare prototype for AWS Winter Hacks 2026. PAWGUARD connects animal sightings, local computer vision, winter exposure screening and human-reviewed rescue coordination. It is not a veterinary or emergency dispatch service.
 
-A **new, open-source AWS Winter Hacks 2026** animal welfare prototype. This is **not** an emergency rescue dispatch system or a veterinary diagnostic tool.
+## Features
+- YOLO11n animal detection and segmentation; custom MobileNetV3 cat/dog classifier; AP-10K ONNX pose adapter; short-video centroid movement analysis.
+- Visual similarity search for missing animals (not identity verification).
+- Open-Meteo live weather, transparent exposure rules and DBSCAN geographic hotspots.
+- AWS Strands Agents with local Ollama, weather/shelter/proposal tools and mandatory human approval.
+- Simulated rescue tracking over WebSockets, shelter capacity, adoption, demo donations and ML evaluation dashboard.
 
-## POC-01 — Real animal detection (pretrained model)
+## Architecture
+React / TypeScript / Vite → FastAPI → SQLite and private image storage. Local PyTorch, OpenCV, ONNX Runtime and Ollama provide inference; Open-Meteo provides weather and Leaflet/OpenStreetMap provides maps. Strands orchestrates tools; the server validates proposals and role permissions. No paid AWS API or cloud billing is required by the local implementation.
 
-- YOLO11n (COCO-pretrained), OpenCV, Python 3.11.
-- Input: real image, recorded video, or webcam.
-- Output: animal bounding boxes, class labels, per-frame counts, confidence scores, annotated previews and JSONL records.
-- Animal classes supported by COCO: bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe.
-- Counts are **per frame**, not unique tracked animals.
-- Training status: **pretrained model only**; no model has yet been trained by this team.
-
-### Windows CMD quickstart
-
-Install Python 3.11 and Git first.
-
+## Windows setup
+Install Git, Python 3.11, Node.js 22 and Ollama. Clone this repository and select the integration branch until merged.
 ```cmd
-git clone https://github.com/meera8500477776-create/PAWGUARD-AI-WINTER.git
-cd PAWGUARD-AI-WINTER
-setup.bat
-start.bat --source "C:\path\to\animal.jpg"
-start.bat --source "C:\path\to\animals.mp4"
-start.bat --source 0 --show
+python -m venv .venv
+.venv\Scripts\python -m pip install -r backend\realtime-requirements.txt
+.venv\Scripts\python -m backend.create_admin
+start_backend.bat
 ```
-
-The initial execution downloads model weights. All inference in this POC runs locally on CPU. Press **q** to quit the webcam preview. The default limit is 300 frames; configure using `--max-frames`.
-
-Results are saved in `outputs/poc01/`. `preview.jpg` and `detections.jsonl` are written for supported input; `annotated.mp4` is written for video/camera. Video output uses a fixed 15 FPS and is a preview, not an accurate timestamped export.
-
-### Tests
-
+If Windows blocks PyTorch DLLs, use the official CPU wheels from https://download.pytorch.org/whl/cpu.
+In a second terminal:
 ```cmd
+cd frontend
+npm install
+npm run dev
+```
+Open http://localhost:5173. For agent tools, run `ollama pull qwen2.5:3b` and ensure Ollama is running. Model downloads and classifier training require disk space and internet access.
+
+## Reproduce the ML work
+```cmd
+.venv\Scripts\python -m pocs.poc01.detect --source dog.jpg
+.venv\Scripts\python -m pocs.poc02.train
+.venv\Scripts\python -m pocs.poc02.predict dog.jpg
+.venv\Scripts\python -m pocs.poc03.pose dog.jpg
+.venv\Scripts\python -m pocs.poc04.segment dog.jpg
 .venv\Scripts\python -m pytest -q
 ```
+Use a permitted local image in place of dog.jpg. See individual POC directories for matching, weather, clustering and agent commands.
 
-**Test disclosure:** Three synthetic-box unit tests passed in the development environment on December 19, 2026. Real YOLO inference, camera access, and GitHub Actions execution have **not yet been validated**. The model is downloaded separately; there is no animal dataset bundled in this repository.
+## Evidence and limitations
+A reported local Oxford-IIIT Pet experiment trained a binary classifier on 640 images, validated on 160 and evaluated on 800 official test images: 785 correct (98.125%), confusion matrix [[245,13],[2,540]] (cat,dog). This is a limited closed-set experiment, not a clinical or field benchmark. Reproduce locally to generate the metrics artifact; weights and datasets are not bundled.
+Local smoke tests reported actual detection, segmentation, similarity, weather, clustering and Strands tool calls. ONNX pose inference, movement video inference and complete public browser workflows still require runtime verification.
+[System integration CI](https://github.com/meera8500477776-create/PAWGUARD-AI-WINTER/actions/runs/50509620084) and [POC CI](https://github.com/meera8500477776-create/PAWGUARD-AI-WINTER/actions/runs/50509620028) passed on the administrator restart fix. CI does not prove live model inference.
 
-### Licences and attribution
+## Reviewer demo
+See [architecture and demo guide](docs/DEMO.md). Use fictional data only. The optional Cloudflare quick tunnel is temporary, invitation-gated and not production-hardened. Never publish invitation secrets, passwords or personal animal sighting data.
 
-- Ultralytics YOLO11 model and framework: https://github.com/ultralytics/ultralytics — **AGPL-3.0** (or commercial licence); review its source-disclosure obligations before deploying. This project aims to remain open-source.
-- Model was pretrained on COCO: https://cocodataset.org/
-- Use animal images/videos only with appropriate permissions. No sample animals, model weights, or private location information are committed.
-
-## Planned POCs
-
-1. Animal detection — initial implementation and unit tests.
-2. Custom Oxford-IIIT Pet classification — pending real-data training and evaluation.
-3. Animal pose estimation — pending.
-4. Animal segmentation — pending.
-5. Missing animal image similarity — pending.
-6. Live weather (Open-Meteo) — pending.
-7. Rescue hotspot DBSCAN — pending (demo data labelled).
-8. AWS Strands Agents + local Ollama — pending actual tool-calling test.
-
-Planned platform: FastAPI, SQLite, React/TypeScript, human-approved rescue workflow, AWS Strands Agents, and optional AWS Amplify public hosting if a **strict ₹0/no-billing** path is available. No paid AWS services are required for the local POCs.
-
-## Safety
-
-Never approach distressed or dangerous animals; seek qualified rescue services. Do not rely on classification confidence to infer animal health. Rescue missions, shelter capacity, volunteers and Snowy are fictional demonstrations until verified otherwise. Approval is mandatory before real-world rescue coordination.
-
-## Hackathon
-
-Official event: https://www.wemakedevs.org/aws/winter ; rules: https://www.wemakedevs.org/aws/winter/rules . Deadline: **December 20, 2026, midnight IST**. AI coding assistance used: OpenAI ChatGPT GPT-6.
+## Attribution and safety
+Ultralytics YOLO (https://github.com/ultralytics/ultralytics) is AGPL-3.0 or commercially licensed; review and comply with applicable obligations before distribution or network deployment. Dataset sources: COCO (https://cocodataset.org/), Oxford-IIIT Pet (https://www.robots.ox.ac.uk/~vgg/data/pets/), AP-10K. Review model and dataset terms separately. Map attribution must remain visible.
+AWS Strands: https://strandsagents.com/ ; weather: https://open-meteo.com/ .
+AI assistance: OpenAI ChatGPT assisted architecture, code, tests, troubleshooting and documentation. Local execution and evidence were supplied by the project developer. No real dispatch, payment, adoption transfer or medical diagnosis is performed. Event rules and eligibility must be checked against the official event site.

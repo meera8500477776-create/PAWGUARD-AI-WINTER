@@ -1,0 +1,2 @@
+# Frontend foundation
+Node.js 22 recommended. npm install, npm run dev, npm run build. React TypeScript Vite. Landing, searchable service directory, responsive navigation and 17 placeholder routes. Original navy/forest/ivory/amber design. Hero uses a vector paw mark until licensed photography is selected. No backend connections yet. Build not executed.

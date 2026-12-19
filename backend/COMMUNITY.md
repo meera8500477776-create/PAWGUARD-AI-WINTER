@@ -1,0 +1,2 @@
+# Community registry
+Run backend.community_app:app with advanced-requirements.txt. Fictional shelter registration, capacity calculation, distance ranking, volunteer availability and admission/release endpoints. Existing mission proposal supports fixed DEMO-S1/S2 only, so registered shelter admissions cannot yet be reached through normal mission creation; integration is pending. Existing assignment does not enforce availability. No real dispatch. Tests written, not executed. Local prototype only.

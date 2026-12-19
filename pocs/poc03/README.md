@@ -1,0 +1,2 @@
+# Animal pose: CPU ONNX
+Install `python -m pip install -r pocs/poc03/requirements.txt` in the existing AI environment. Run `python -m pocs.poc03.pose dog.jpg`. RTMLib downloads the pretrained RTMPose-m AP-10K model on first use. Optional `--checkpoint` accepts a local ONNX file. Outputs: skeleton.jpg and pose.json in outputs/poc03. No validated posture or movement classification. Source: https://github.com/Tau-J/rtmlib and https://github.com/open-mmlab/mmpose. Runtime verification pending.

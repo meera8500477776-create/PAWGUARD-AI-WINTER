@@ -1,0 +1,2 @@
+# Analytics
+Run backend.analytics_app:app with realtime-requirements.txt. Staff-only overview uses database aggregates. ML endpoint reads the local classifier metrics artifact and checks confusion matrix consistency; it does not certify provenance. Missing or invalid artifacts produce null metrics. Other models have no evaluation artifacts yet. Per-request inference timing and other model benchmarks remain pending. All operational counts are demo records. Tests written, not executed.
