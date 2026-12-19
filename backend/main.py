@@ -83,14 +83,22 @@ def list_shelters(lat:float,lon:float):
     try: return shelters(lat,lon)
     except ValueError as e: raise HTTPException(422,str(e))
 
+def registered_shelter(c,sid):
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shelters'").fetchone(): return ()
+    row=c.execute("SELECT capacity,(SELECT count(*) FROM admissions WHERE shelter_id=s.id AND active=1) AS occupied FROM shelters s WHERE id=?",(sid,)).fetchone()
+    if not row: return ()
+    if row["occupied"]>=row["capacity"]: raise HTTPException(409,"Shelter full")
+    return (sid,)
+
 @app.post("/api/missions",dependencies=[Depends(authorized)],status_code=201)
 def create_mission(body:Mission):
-    try: plan=proposal(body.report_id,body.shelter_id)
-    except ValueError as e: raise HTTPException(422,str(e))
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if not c.execute("SELECT 1 FROM reports WHERE id=?",(body.report_id,)).fetchone():
             raise HTTPException(404,"Report not found")
+        registered=registered_shelter(c,body.shelter_id)
+        try: plan=proposal(body.report_id,body.shelter_id,registered)
+        except ValueError as e: raise HTTPException(422,str(e))
         existing=c.execute("SELECT * FROM missions WHERE report_id=?",(body.report_id,)).fetchone()
         if existing: raise HTTPException(409,"Report already has a mission")
         row={"id":str(uuid4()),"report_id":body.report_id,"shelter_id":body.shelter_id,"plan_hash":plan["plan_hash"],"status":plan["status"]}
@@ -110,9 +118,10 @@ def decide(mission_id:str,body:Decision):
         if not r: raise HTTPException(404,"Mission not found")
         if r["status"]!="awaiting_human_approval": raise HTTPException(409,"Already decided")
         if not hmac.compare_digest(r["plan_hash"],body.plan_hash): raise HTTPException(409,"Plan hash mismatch")
-        plan=proposal(r["report_id"],r["shelter_id"])
         if body.decision=="approve":
-            try: status=approve(plan,"APPROVE "+body.plan_hash)["status"]
+            registered=registered_shelter(c,r["shelter_id"])
+            plan=proposal(r["report_id"],r["shelter_id"],registered)
+            try: status=approve(plan,"APPROVE "+body.plan_hash,registered)["status"]
             except ValueError: raise HTTPException(409,"Invalid plan")
         else: status="demo_rejected"
         c.execute("UPDATE missions SET status=? WHERE id=?",(status,mission_id))
