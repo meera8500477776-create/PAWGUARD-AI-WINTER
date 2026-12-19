@@ -36,6 +36,9 @@ def assign(mid:str,body:Assignment,user=Depends(coordinator)):
         if m["status"]!="demo_approved": raise HTTPException(409,"Approved mission required")
         v=c.execute("SELECT role FROM users WHERE id=?",(body.volunteer_id,)).fetchone()
         if not v or v["role"]!="volunteer": raise HTTPException(422,"Volunteer required")
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='volunteers'").fetchone():
+            available=c.execute("SELECT available FROM volunteers WHERE user_id=?",(body.volunteer_id,)).fetchone()
+            if not available or not available["available"]: raise HTTPException(409,"Volunteer unavailable")
         c.execute("INSERT INTO assignments VALUES(?,?)",(mid,body.volunteer_id))
         c.execute("UPDATE missions SET status='assigned' WHERE id=?",(mid,))
         event(c,mid,user,"assigned")
