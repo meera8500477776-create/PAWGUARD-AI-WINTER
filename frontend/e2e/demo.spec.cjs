@@ -39,7 +39,7 @@ test('seeded community supports adoption and simulated giving',async({page,reque
  await page.getByRole('button',{name:'Create account'}).click();
  await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
  await page.goto('http://127.0.0.1:5173/adoption');
- const animal=page.locator('article').filter({has:page.getByRole('heading',{name:'Milo',exact:true})});
+ const animal=page.locator('article').filter({has:page.getByRole('heading',{name:'DEMO - Milo',exact:true})});
  await animal.getByLabel('Application note').fill('CI demonstration application');
  await animal.getByRole('button',{name:'Apply to adopt (demo)'}).click();
  await expect(page.getByRole('status')).toContainText('Demo record saved');
