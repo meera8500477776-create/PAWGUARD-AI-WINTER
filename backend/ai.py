@@ -18,9 +18,9 @@ def status(user=Depends(auth.current_user)):
     return {"torch_installed":importlib.util.find_spec("torch") is not None,
             "loaded_models":list(models),"note":"Installation is not proof of runtime availability",
             "detection":"adapter_ready","segmentation":"adapter_ready",
-            "classification":"checkpoint_integration_pending","pose":"checkpoint_integration_pending",
-            "matching":"gallery_integration_pending","weather":"adapter_ready",
-            "hotspots":"adapter_ready","strands":"CLI verified; API integration pending"}
+            "classification":"local_checkpoint_required","pose":"local_checkpoint_required",
+            "matching":"adapter_ready","weather":"adapter_ready",
+            "hotspots":"adapter_ready","strands":"adapter_ready; local Ollama required"}
 
 def image_path(rid,user):
     rows=reports.visible(user,rid)
@@ -53,7 +53,7 @@ def segment(rid:str,user=Depends(auth.current_user)):
         with lock:
             from ultralytics import YOLO
             if "segment" not in models: models["segment"]=YOLO("yolo11n-seg.pt")
-            result=models["segment"].predict(str(path),device="cpu",conf=.35,verbose=False,retina_masks=True)[0]
+            result=models["segment"].predict(str(path),device="cpu",conf=.35,verbose=False,retina_masks=True,agnostic_nms=True,iou=.7)[0]
             items=[]
             if result.masks is not None:
                 for b,polygon in zip(result.boxes,result.masks.xyn):
