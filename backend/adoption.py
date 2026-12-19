@@ -30,6 +30,11 @@ def missing(body:Missing,user=Depends(auth.current_user)):
 def missing_list(user=Depends(auth.current_user)):
     with main.db() as c:
         return [{**dict(x),"simulated":True} for x in c.execute("SELECT id,report_id,name,status FROM missing_pets WHERE owner=?",(user["id"],))]
+@router.get("/missing/review")
+def review(user=Depends(auth.require("administrator","rescue_coordinator"))):
+    with main.db() as c:
+        return [dict(x) for x in c.execute("SELECT id,report_id,name,status FROM missing_pets WHERE status='missing' LIMIT 200")]
+
 @router.post("/missing/{mid}/resolve")
 def resolve(mid:str,user=Depends(auth.current_user)):
     with main.db() as c:
@@ -55,12 +60,17 @@ class Listing(BaseModel):
     admission_id:str
     name:str=Field(min_length=1,max_length=80)
     description:str=Field(min_length=1,max_length=500)
+@router.get("/eligible-admissions")
+def eligible(user=Depends(auth.require("administrator","shelter_manager"))):
+    with main.db() as c:
+        return [dict(x) for x in c.execute("SELECT a.id,s.name AS shelter,m.report_id FROM admissions a JOIN shelters s ON s.id=a.shelter_id JOIN missions m ON m.id=a.mission_id WHERE a.active=1 AND m.status='completed' AND NOT EXISTS (SELECT 1 FROM adoption_listings l WHERE l.admission_id=a.id) AND (s.owner=? OR ?='administrator') LIMIT 200",(user["id"],user["role"]))]
+
 @router.post("/adoption",status_code=201)
 def listing(body:Listing,user=Depends(auth.require("administrator","shelter_manager"))):
     lid=secrets.token_hex(16)
     with main.db() as c:
         c.execute("BEGIN IMMEDIATE")
-        a=c.execute("SELECT a.shelter_id,s.owner FROM admissions a JOIN shelters s ON s.id=a.shelter_id WHERE a.id=? AND a.active=1",(body.admission_id,)).fetchone()
+        a=c.execute("SELECT a.shelter_id,s.owner FROM admissions a JOIN shelters s ON s.id=a.shelter_id WHERE a.id=? AND a.active=1 AND EXISTS (SELECT 1 FROM missions m WHERE m.id=a.mission_id AND m.status='completed')",(body.admission_id,)).fetchone()
         if not a or (a["owner"]!=user["id"] and user["role"]!="administrator"): raise HTTPException(404,"Admission not found")
         if c.execute("SELECT 1 FROM adoption_listings WHERE admission_id=?",(body.admission_id,)).fetchone(): raise HTTPException(409,"Already listed")
         c.execute("INSERT INTO adoption_listings VALUES(?,?,?,?,?,?)",(lid,a["shelter_id"],body.admission_id,body.name,body.description,"available"))
