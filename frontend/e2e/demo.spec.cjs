@@ -1,5 +1,7 @@
 const {test,expect}=require('@playwright/test');
 test('fresh citizen can register and navigate community features',async({page})=>{
+ page.on('pageerror',e=>console.log('Browser error:',e.message));
+ page.on('response',r=>{if(r.url().includes('/api/'))console.log('API',r.status(),new URL(r.url()).pathname)});
  await page.goto('http://127.0.0.1:5173/account');
  await page.getByRole('button',{name:'Register',exact:true}).click();
  await page.getByLabel('Email address').fill('reviewer-'+Date.now()+'@example.test');
@@ -9,7 +11,10 @@ test('fresh citizen can register and navigate community features',async({page})=
  await page.goto('http://127.0.0.1:5173/demo');
  await expect(page.getByRole('heading',{name:'Explore PAWGUARD AI'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Open feature'})).toHaveCount(11);
- await page.goto('http://127.0.0.1:5173/shelters');
+ await expect(page.getByText('Current role: citizen',{exact:false})).toBeVisible();
+ await page.locator('main a[href="/shelters"]').click();
+ await expect(page.getByRole('heading',{name:'Find a place of safety.'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Search shelters'})).toBeVisible();
  const response=page.waitForResponse(r=>r.url().includes('/api/community/shelters')&&r.status()===200);
  await page.getByRole('button',{name:'Search shelters'}).click();
  await response;
