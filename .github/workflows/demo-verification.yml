@@ -45,3 +45,13 @@ jobs:
           PY
           cd frontend
           npx playwright test e2e/demo.spec.cjs --workers=1
+      - name: Print browser failure context
+        if: failure()
+        run: |
+          find frontend/test-results -name error-context.md -exec cat {} \;
+          tail -n 80 /tmp/pawguard-backend.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-verification
+          path: frontend/test-results/
