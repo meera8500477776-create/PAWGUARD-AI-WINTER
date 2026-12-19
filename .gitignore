@@ -1,6 +1,16 @@
 .venv/
+.venv-*/
 __pycache__/
 .pytest_cache/
 outputs/
+data/
 *.pt
+*.pth
+*.onnx
+*.db
+*.sqlite3
 .env
+.env.*
+!.env.example
+frontend/node_modules/
+frontend/dist/
