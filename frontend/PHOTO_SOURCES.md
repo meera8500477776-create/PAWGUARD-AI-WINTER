@@ -1,0 +1,2 @@
+# Photography
+The homepage uses four provisional Unsplash CDN image URLs listed in src/main.tsx. These are not the exact chat reference images; their individual authors, licensing and availability have not been verified. Before public release verify each original photo and license, record attribution, and replace remote URLs with approved local assets. Failed images have a visible fallback. No claim of exact reference reproduction.
