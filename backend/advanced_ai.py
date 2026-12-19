@@ -25,12 +25,13 @@ def classify(rid:str,user=Depends(auth.current_user)):
 @router.post("/reports/{rid}/pose")
 def pose(rid:str,user=Depends(auth.current_user)):
     path=ai.image_path(rid,user)
-    config=os.getenv("PAWGUARD_POSE_CONFIG","")
-    checkpoint=os.getenv("PAWGUARD_POSE_CHECKPOINT","")
-    if not config or not checkpoint or not Path(config).is_file() or not Path(checkpoint).is_file():
-        raise HTTPException(503,"AP-10K config and checkpoint required")
+    checkpoint=os.getenv("PAWGUARD_POSE_ONNX","")
+    if checkpoint and not Path(checkpoint).is_file():
+        raise HTTPException(503,"Local ONNX checkpoint not found")
     with tempfile.TemporaryDirectory() as out:
-        return {"animals":run_poc(["pocs.poc03.pose",str(path),"--config",config,"--checkpoint",checkpoint,"--output",out])}
+        args=["pocs.poc03.pose",str(path),"--output",out]
+        if checkpoint: args.extend(["--checkpoint",checkpoint])
+        return {"model":"RTMPose-m AP-10K ONNX","animals":run_poc(args)}
 
 @router.post("/reports/{rid}/match")
 def match(rid:str,user=Depends(auth.require("administrator","rescue_coordinator"))):
