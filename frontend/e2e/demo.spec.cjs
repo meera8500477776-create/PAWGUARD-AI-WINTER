@@ -8,9 +8,13 @@ test('fresh citizen can register and navigate community features',async({page})=
  await page.locator('input[name=password]').fill('Demo-test-password-2026!');
  await page.getByRole('button',{name:'Create account'}).click();
  await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
- await page.goto('http://127.0.0.1:5173/demo');
+ await expect(page.getByText('citizen',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>Boolean(sessionStorage.getItem('pawguard_session')))).toBe(true);
+ await page.getByRole('link',{name:'Demo tour',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Explore PAWGUARD AI'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Open feature'})).toHaveCount(11);
+ await expect(page.getByText('Current role: citizen',{exact:false})).toBeVisible();
+ await page.reload();
  await expect(page.getByText('Current role: citizen',{exact:false})).toBeVisible();
  await page.locator('main a[href="/shelters"]').click();
  await expect(page.getByRole('heading',{name:'Find a place of safety.'})).toBeVisible();
