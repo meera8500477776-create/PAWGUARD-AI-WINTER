@@ -13,13 +13,13 @@ def shelters(lat,lon):
         return 12742*math.asin(math.sqrt(min(1,max(0,h))))
     return sorted([{**s,"distance_km":round(distance(s),2),"simulated":True} for s in SHELTERS],key=lambda s:s["distance_km"])
 
-def proposal(report_id,shelter_id):
-    if not report_id.strip() or shelter_id not in {s["id"] for s in SHELTERS}: raise ValueError("Invalid demo proposal")
+def proposal(report_id,shelter_id,registered_ids=()):
+    if not report_id.strip() or shelter_id not in ({s["id"] for s in SHELTERS}|set(registered_ids)): raise ValueError("Invalid demo proposal")
     body={"report_id":report_id,"shelter_id":shelter_id,"simulated":True,"status":"awaiting_human_approval"}
     return {**body,"plan_hash":hashlib.sha256(json.dumps(body,sort_keys=True).encode()).hexdigest()}
 
-def approve(plan,confirmation):
-    expected=proposal(plan["report_id"],plan["shelter_id"])
+def approve(plan,confirmation,registered_ids=()):
+    expected=proposal(plan["report_id"],plan["shelter_id"],registered_ids)
     if plan!=expected or confirmation!="APPROVE "+expected["plan_hash"]:
         raise ValueError("Exact human approval required")
     return {**expected,"status":"demo_approved","dispatched":False}
