@@ -1,5 +1,5 @@
 """Authorized WebSocket snapshots backed by committed SQLite state."""
-import asyncio,time
+import asyncio,time,os,secrets
 from datetime import datetime,timezone
 from fastapi import APIRouter,Depends,HTTPException,WebSocket,WebSocketDisconnect
 from pydantic import BaseModel,Field
@@ -32,7 +32,11 @@ def snapshot(mid,token):
 @router.websocket("/ws/rescue/{mid}")
 async def stream(ws:WebSocket,mid:str):
     origin=ws.headers.get("origin")
-    if origin and origin not in {"http://localhost:5173","http://127.0.0.1:5173","http://localhost:8000","http://127.0.0.1:8000"}:
+    public_key=os.environ.get("PAWGUARD_PUBLIC_KEY")
+    if public_key:
+        if origin!=os.environ.get("PAWGUARD_PUBLIC_ORIGIN") or not secrets.compare_digest(ws.cookies.get("pawguard_invite",""),public_key):
+            await ws.close(code=1008);return
+    elif origin and origin not in {"http://localhost:5173","http://127.0.0.1:5173","http://localhost:8000","http://127.0.0.1:8000"}:
         await ws.close(code=1008);return
     await ws.accept()
     try:
