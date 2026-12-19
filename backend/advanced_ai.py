@@ -2,7 +2,7 @@ import os,json,subprocess,sys,tempfile,secrets
 from pathlib import Path
 from datetime import datetime,timezone
 from fastapi import APIRouter,Depends,HTTPException
-from backend import ai,auth,reports,main
+from backend import ai,auth,reports,main,community
 from pocs.poc05.match import Embedder,rank
 from pocs.poc08.rescue import shelters,proposal
 from pocs.poc06.weather import fetch
@@ -53,6 +53,9 @@ def agent_run(rid:str,user=Depends(auth.require("administrator","rescue_coordina
     rows=reports.visible(user,rid)
     if not rows: raise HTTPException(404,"Report not found")
     row=rows[0]; log=[]; plans={}; run_id=secrets.token_hex(16); status="failed"
+    def candidates():
+        registered=community.list_shelters(row["lat"],row["lon"],user)
+        return [x for x in registered if x["available"]>0]+shelters(row["lat"],row["lon"])
     def record(name,result):
         log.append({"tool":name,"result":result,"time":datetime.now(timezone.utc).isoformat()})
         return result
@@ -67,14 +70,15 @@ def agent_run(rid:str,user=Depends(auth.require("administrator","rescue_coordina
         @tool
         def find_shelters()->list:
             """Find fictional shelter candidates for the selected report."""
-            return record("find_shelters",shelters(row["lat"],row["lon"]))
+            return record("find_shelters",candidates())
         @tool
         def propose_rescue(shelter_id:str)->dict:
             """Propose a simulated rescue, never dispatch."""
-            if shelter_id not in {"DEMO-S1","DEMO-S2"}: return record("propose_rescue",{"error":"Unknown demo shelter"})
-            if shelter_id not in plans: plans[shelter_id]=proposal(rid,shelter_id)
+            allowed={x["id"] for x in candidates()}
+            if shelter_id not in allowed: return record("propose_rescue",{"error":"Unknown or full demo shelter"})
+            if shelter_id not in plans: plans[shelter_id]=proposal(rid,shelter_id,allowed)
             return record("propose_rescue",plans[shelter_id])
-        agent=Agent(model=OllamaModel(host="http://localhost:11434",model_id="qwen2.5:3b"),tools=[get_weather,find_shelters,propose_rescue],system_prompt="Use tools only for facts. Fictional rescue only. Never diagnose or dispatch.")
+        agent=Agent(model=OllamaModel(host="http://localhost:11434",model_id=os.getenv("PAWGUARD_OLLAMA_MODEL","qwen2.5:3b")),tools=[get_weather,find_shelters,propose_rescue],system_prompt="Use tools only for facts. Fictional rescue only. Never diagnose or dispatch.")
         answer=str(agent("Check weather, find fictional shelters, and propose a rescue for the selected report."))
         status="completed"
         return {"run_id":run_id,"answer":answer,"plans":list(plans.values()),"tool_log":log,"simulated":True,"dispatched":False}
