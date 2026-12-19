@@ -36,7 +36,7 @@ def main():
     model = YOLO("yolo11n-seg.pt")
     classes = [i for i,n in model.names.items() if n in ANIMALS]
     result = model.predict(image, classes=classes, conf=a.confidence,
-                           retina_masks=True, device="cpu", verbose=False)[0]
+                           retina_masks=True, device="cpu", verbose=False, agnostic_nms=True, iou=.7)[0]
     records = []
     def save(name, array):
         if not cv2.imwrite(str(out/name), array):
@@ -57,7 +57,7 @@ def main():
                             "cutout":cutout_name,"foreground_pixels":int(np.count_nonzero(binary)),
                             "image_coverage":float(np.count_nonzero(binary)/(w*h))})
     save("overlay.jpg",result.plot())
-    report = {"model":"yolo11n-seg.pt","pretrained":True,"count":len(records),
+    report = {"model":"yolo11n-seg.pt","pretrained":True,"class_agnostic_nms":True,"nms_iou":.7,"count":len(records),
               "animals":records,"inference_ms":result.speed.get("inference")}
     (out/"segmentation.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
