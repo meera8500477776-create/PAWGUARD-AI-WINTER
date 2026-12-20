@@ -73,7 +73,7 @@ test('guided tour exposes honest backend readiness without fabricated prediction
  await expect(page.getByText('Runtime status: requires live request',{exact:false})).toBeVisible();
 });
 
-test('rescue routing remains protected from citizen and shows fictional route disclosure to coordinator',async({page,request})=>{
+test('rescue operations stay protected from citizen access',async({page,request})=>{
  const email='map-'+Date.now()+'@example.test',password='Demo-test-password-2026!';
  const registration=await request.post('http://127.0.0.1:8000/api/auth/register',{data:{email,password}});
  expect(registration.status()).toBe(201);
