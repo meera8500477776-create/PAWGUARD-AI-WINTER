@@ -39,6 +39,7 @@ def demo_readiness(user=Depends(auth.current_user)):
         "features": {
             "authentication": {"status": "available", "detail": "Authenticated server session"},
             "animal_reports": {"status": "available", "detail": str(user_reports)+" stored photograph reports; upload your own permitted photo"},
+            "vision_workflows": {"status": "runtime_verification_required", "detail": "Detection, classification, pose and segmentation must be verified on permitted real images; no fake predictions"},
             "animal_detection": {"status": "runtime_dependencies_present" if installed("ultralytics") else "requires_local_dependency", "detail": "YOLO11 weights and real inference are not guaranteed by package presence"},
             "animal_classification": {"status": "checkpoint_present" if classifier.is_file() else "requires_local_checkpoint", "detail": "Custom classifier only runs with a trained local checkpoint"},
             "weather": {"status": "requires_live_request", "detail": "Open-Meteo network call must succeed; screening rules are illustrative"},
