@@ -19,8 +19,13 @@ def run_poc(args):
 def classify(rid:str,user=Depends(auth.current_user)):
     path=ai.image_path(rid,user)
     checkpoint=Path(os.getenv("PAWGUARD_CLASSIFIER","outputs/poc02/model.pt"))
-    if not checkpoint.is_file(): raise HTTPException(503,"Train classifier first")
-    return run_poc(["pocs.poc02.predict",str(path),"--model",str(checkpoint)])
+    if checkpoint.is_file():
+        return {**run_poc(["pocs.poc02.predict",str(path),"--model",str(checkpoint)]), "model":"custom cat/dog checkpoint"}
+    try:
+        from backend.pretrained_classifier import classify_image
+        return classify_image(path)
+    except Exception as exc:
+        raise HTTPException(503,"Pretrained classifier unavailable: "+type(exc).__name__)
 
 @router.post("/reports/{rid}/pose")
 def pose(rid:str,user=Depends(auth.current_user)):
