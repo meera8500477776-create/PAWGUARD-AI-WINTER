@@ -16,9 +16,13 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install 'ultralytics>=8.3,<9'
+      - run: python -m pip install -r backend/core-requirements.txt -r pocs/poc07/requirements.txt
       - run: python -m scripts.verify_live
+      - run: python -m scripts.verify_authenticated_ai
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-measurements
-          path: outputs/live-verification/results.json
+          path: |
+            outputs/live-verification/results.json
+            outputs/live-verification/authenticated-results.json
