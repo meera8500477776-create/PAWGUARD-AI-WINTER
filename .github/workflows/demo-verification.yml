@@ -1,0 +1,61 @@
+name: Demo verification
+on:
+  push:
+    branches: [demo/community-ready, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/core-requirements.txt -r pocs/poc07/requirements.txt
+      - run: python -m pytest -q
+      - run: python -m backend.doctor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+      - run: npm install --no-save @playwright/test
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Start application and run browser smoke test
+        run: |
+          python -m uvicorn backend.analytics_app:app --host 127.0.0.1 --port 8000 > /tmp/pawguard-backend.log 2>&1 &
+          (cd frontend && npm run dev -- --host 127.0.0.1 --port 5173 --strictPort) > /tmp/pawguard-frontend.log 2>&1 &
+          for url in http://127.0.0.1:8000/health http://127.0.0.1:5173/; do
+            curl --retry 30 --retry-connrefused --retry-delay 1 --fail "$url"
+          done
+          export PAWGUARD_CI_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          python - <<'PY'
+          import os
+          from backend import main, auth
+          with main.db() as db:
+              db.execute("INSERT INTO users VALUES(?,?,?,?)", ("ci-admin", "ci-admin@example.test", auth.password_hash(os.environ["PAWGUARD_CI_ADMIN_PASSWORD"]), "administrator"))
+          PY
+          cd frontend
+          npx playwright test e2e/demo.spec.cjs --workers=1
+      - name: Print browser failure context
+        if: failure()
+        run: |
+          find frontend/test-results -name error-context.md -exec cat {} \;
+          tail -n 80 /tmp/pawguard-backend.log || true
+      - name: Preserve browser evidence and recording
+        if: always()
+        run: |
+          find frontend/test-results -type f -maxdepth 4 | head -n 30 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-verification
+          path: frontend/test-results/
