@@ -53,12 +53,12 @@ def segment(rid:str,user=Depends(auth.current_user)):
         with lock:
             from ultralytics import YOLO
             if "segment" not in models: models["segment"]=YOLO("yolo11n-seg.pt")
-            result=models["segment"].predict(str(path),device="cpu",conf=.35,verbose=False,retina_masks=True,agnostic_nms=True,iou=.7)[0]
+            result=models["segment"].predict(str(path),device="cpu",conf=.35,verbose=False,retina_masks=True,agnostic_nms=False,iou=.7)[0]
             items=[]
             if result.masks is not None:
                 for b,polygon in zip(result.boxes,result.masks.xyn):
                     name=result.names[int(b.cls.item())]
-                    if name in ANIMALS:
+                    if name in ANIMALS and len(polygon)>=3:
                         items.append({"species":name,"confidence":float(b.conf.item()),"polygon_normalized":polygon.tolist()})
             return {"report_id":rid,"model":"yolo11n-seg.pt","segments":items}
     except Exception as e:
