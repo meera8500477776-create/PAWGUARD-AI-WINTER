@@ -22,7 +22,7 @@ def run():
             assert response.status_code == 201, response.text
             rid = response.json()["id"]
             assert client.get(f"/api/animal-reports/{rid}/image",headers=headers).status_code == 200
-            for action in ("detect","classify"):
+            for action in ("detect","classify","segment"):
                 url = f"/api/ai/reports/{rid}/{action}"
                 assert client.post(url).status_code == 401
                 response = client.post(url,headers=headers)
@@ -31,5 +31,8 @@ def run():
                 (out/"authenticated-results.json").write_text(json.dumps(evidence,indent=2))
             assert any(d["species"]=="dog" for d in evidence["detect"]["detections"])
             assert evidence["classify"]["prediction"]=="Samoyed"
+            dogs = [s for s in evidence["segment"]["segments"] if s["species"] == "dog"]
+            assert dogs and all(len(s["polygon_normalized"]) >= 3 for s in dogs)
+            assert all(0 <= v <= 1 for s in dogs for p in s["polygon_normalized"] for v in p)
 if __name__ == "__main__":
     run()
