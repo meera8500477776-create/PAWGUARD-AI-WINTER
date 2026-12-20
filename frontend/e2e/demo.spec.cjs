@@ -56,3 +56,19 @@ test('seeded community supports adoption and simulated giving',async({page,reque
  await page.getByRole('button',{name:'Contribution history',exact:true}).click();
  await expect(page.getByRole('button',{name:'Export demo record'})).toBeVisible();
 });
+
+
+test('guided tour exposes honest backend readiness without fabricated predictions',async({page})=>{
+ await page.goto('http://127.0.0.1:5173/account');
+ await page.getByRole('button',{name:'Register',exact:true}).click();
+ await page.getByLabel('Email address').fill('ready-'+Date.now()+'@example.test');
+ await page.locator('input[name=password]').fill('Demo-test-password-2026!');
+ await page.getByRole('button',{name:'Create account'}).click();
+ await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
+ await page.goto('http://127.0.0.1:5173/demo');
+ await expect(page.getByRole('heading',{name:'Explore PAWGUARD AI'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Refresh live readiness'})).toBeVisible();
+ await expect(page.getByText('Backend checked:',{exact:false})).toBeVisible();
+ await expect(page.getByText('Runtime status: simulated only',{exact:false}).first()).toBeVisible();
+ await expect(page.getByText('Runtime status: requires live request',{exact:false})).toBeVisible();
+});
