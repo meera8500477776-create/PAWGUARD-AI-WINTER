@@ -41,7 +41,7 @@ def demo_readiness(user=Depends(auth.current_user)):
             "animal_reports": {"status": "available", "detail": str(user_reports)+" stored photograph reports; upload your own permitted photo"},
             "vision_workflows": {"status": "runtime_verification_required", "detail": "Detection, classification, pose and segmentation must be verified on permitted real images; no fake predictions"},
             "animal_detection": {"status": "runtime_dependencies_present" if installed("ultralytics") else "requires_local_dependency", "detail": "YOLO11 weights and real inference are not guaranteed by package presence"},
-            "animal_classification": {"status": "checkpoint_present" if classifier.is_file() else "requires_local_checkpoint", "detail": "Custom classifier only runs with a trained local checkpoint"},
+            "animal_classification": {"status": "checkpoint_present" if classifier.is_file() else "pretrained_runtime_unverified" if installed("torch") and installed("torchvision") else "requires_local_dependency", "detail": "Custom checkpoint preferred; otherwise general ImageNet fallback requires dependencies, weights and successful inference"},
             "weather": {"status": "requires_live_request", "detail": "Open-Meteo network call must succeed; screening rules are illustrative"},
             "rescue_routes": {"status": "interactive_map", "detail": "Routing preview may need network access; simulated incidents only"},
             "volunteer_tracking": {"status": "simulated_only", "detail": "Volunteer location and mission progression are not real dispatch"},

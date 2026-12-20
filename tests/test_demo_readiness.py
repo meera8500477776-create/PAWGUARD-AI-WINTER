@@ -25,4 +25,4 @@ def test_readiness_is_authenticated_and_labels_simulations(tmp_path, monkeypatch
         assert body["features"]["analytics"]["status"]=="database_derived"
         assert body["fixtures"]=={"fictional_shelters":0,"fictional_adoption_listings":0,"fictional_campaigns":0}
         assert "animal_detection" in body["features"]
-        assert body["features"]["animal_classification"]["status"] in {"checkpoint_present","requires_local_checkpoint"}
+        assert body["features"]["animal_classification"]["status"] in {"checkpoint_present","pretrained_runtime_unverified","requires_local_dependency"}
