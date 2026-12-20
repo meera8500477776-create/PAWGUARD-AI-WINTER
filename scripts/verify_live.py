@@ -57,6 +57,14 @@ def main():
         assert item["distance"] > 0 and item["duration"] > 0
         return {"source": "OSRM public demo", "distance_m": item["distance"], "duration_s": item["duration"], "coordinates": "fixed public test coordinates"}
     check("detection", image_checks)
+    def classification():
+        from backend.pretrained_classifier import classify_image
+        result = classify_image(out / "dog.jpg")
+        assert len(result["predictions"]) == 5
+        assert all(0 <= p["confidence"] <= 1 for p in result["predictions"])
+        assert result["prediction"] == "Samoyed", result
+        return result
+    check("classification", classification)
     check("matching", matching)
     check("weather", weather)
     check("routing", route)
