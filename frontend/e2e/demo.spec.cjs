@@ -67,7 +67,8 @@ test('guided tour exposes honest backend readiness without fabricated prediction
  await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
  await page.goto('http://127.0.0.1:5173/demo');
  await expect(page.getByRole('heading',{name:'Explore PAWGUARD AI'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Refresh live readiness'})).toBeVisible();
+ await expect(page.getByText('Current role: citizen',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Refresh live readiness|Checking…/})).toBeVisible();
  await expect(page.getByText('Backend checked:',{exact:false})).toBeVisible();
  await expect(page.getByText('Runtime status: simulated only',{exact:false}).first()).toBeVisible();
  await expect(page.getByText('Runtime status: requires live request',{exact:false})).toBeVisible();
