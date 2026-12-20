@@ -60,3 +60,15 @@ The browser smoke currently covers registration, session persistence across relo
 ### Demonstration data boundaries
 
 The demo fixture generator seeds **five fictional shelters, five fictional adoption listings, and six simulated campaigns**. It does not seed real rescues, verify shelter vacancies, take money, adopt animals, or contact welfare agencies. The directory entries may refer to actual organizations, but this prototype has no operational relationship with them. Keep private contact information and unconsented images out of a public demonstration.
+
+## Branch-specific additions for PR #3
+
+The guided tour at `/demo` now calls the authenticated `/api/demo/readiness` endpoint. It distinguishes backend capability readiness from actual AI inference and from browser-test success. The service records neither fabricated detections nor invented donations.
+
+The Rescue Command map now offers an **optional driving road-network route preview** for a selected simulated report and fictional registered shelter. This preview uses the free public Open Source Routing Machine endpoint and displays the real returned distance and estimated driving time only after a successful response. Unlike the original straight-line dash, the orange route follows a network of roads. This is not live traffic guidance and never dispatches volunteers. The public endpoint has limited availability and usage; coordinates are sent to OSRM, so use only fictional demonstration incidents and never private real rescue locations. If unavailable, the straight-line view remains.
+
+The project remains `₹0`: local models and open-source tools, a public Open-Meteo weather request when initiated, optional OpenStreetMap map tiles, and optional OSRM route preview. Free community endpoints are not production SLAs. All five sample shelters, five adoption scenarios and six campaigns are explicitly fictional.
+
+Reviewer walkthrough: sign in, open `/demo`, prepare seed fixtures as an administrator, inspect the live capability labels, then open each guided feature. Actual scanner and matcher outputs require licensed real photos plus runtime dependencies/weights. None of the generated sample reports has a valid image, so the demo intentionally cannot fake classifier or detection results.
+
+**Merge gate:** do not merge PR #3 until the latest head commit passes Python tests, frontend TypeScript/build and Playwright browser smoke; verify optional model runtime, road-router connectivity and deployment independently before claiming them to be working end-to-end. Playwright records videos of runs, but the video artifact is not proof that untested features work.
