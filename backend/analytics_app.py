@@ -17,8 +17,6 @@ def prepare_demo(user=Depends(auth.require("administrator"))):
     return {"status":"ready","simulated":True}
 
 from datetime import datetime, timezone
-from fastapi import HTTPException
-from backend import ai, reports
 
 @app.get("/api/demo/readiness")
 def demo_readiness(user=Depends(auth.current_user)):
@@ -30,8 +28,6 @@ def demo_readiness(user=Depends(auth.current_user)):
     def installed(module):
         return importlib.util.find_spec(module) is not None
     with main.db() as c:
-        def count(table):
-            return c.execute("SELECT COUNT(*) FROM " + table).fetchone()[0]
         fixtures = {
             "fictional_shelters": c.execute("SELECT COUNT(*) FROM shelters WHERE id LIKE 'demo-shelter-%'").fetchone()[0],
             "fictional_adoption_listings": c.execute("SELECT COUNT(*) FROM adoption_listings WHERE id LIKE 'demo-listing-%'").fetchone()[0],
