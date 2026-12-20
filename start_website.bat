@@ -5,7 +5,8 @@ where npm >nul 2>&1 || goto fail
 if not exist .venv\Scripts\python.exe (
   py -3.11 -m venv .venv || goto fail
 )
-.venv\Scripts\python.exe -m pip install -r backend\core-requirements.txt || goto fail
+.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu || goto fail
+.venv\Scripts\python.exe -m pip install -r backend\core-requirements.txt -r backend\ai-requirements.txt || goto fail
 pushd frontend
 call npm install || (popd & goto fail)
 call npm run build || (popd & goto fail)
