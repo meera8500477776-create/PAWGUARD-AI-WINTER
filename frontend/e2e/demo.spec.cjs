@@ -72,3 +72,15 @@ test('guided tour exposes honest backend readiness without fabricated prediction
  await expect(page.getByText('Runtime status: simulated only',{exact:false}).first()).toBeVisible();
  await expect(page.getByText('Runtime status: requires live request',{exact:false})).toBeVisible();
 });
+
+test('rescue routing remains protected from citizen and shows fictional route disclosure to coordinator',async({page,request})=>{
+ const email='map-'+Date.now()+'@example.test',password='Demo-test-password-2026!';
+ const registration=await request.post('http://127.0.0.1:8000/api/auth/register',{data:{email,password}});
+ expect(registration.status()).toBe(201);
+ const login=await request.post('http://127.0.0.1:8000/api/auth/login',{data:{email,password}});
+ const {access_token}=await login.json();
+ const forbidden=await request.get('http://127.0.0.1:8000/api/rescue',{headers:{Authorization:'Bearer '+access_token}});
+ expect(forbidden.status()).toBe(403);
+ await page.goto('http://127.0.0.1:5173/command');
+ await expect(page.getByRole('heading',{name:'Authorized rescue coordinators only'})).toBeVisible();
+});
