@@ -1,6 +1,8 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {Context,api} from './account';
+type Readiness = {checked_at:string;features:Record<string,{status:string;detail:string}>;fixtures:Record<string,number>};
+const stepChecks=['authentication','animal_reports','animal_detection','weather','rescue_routes','volunteer_tracking','shelters','missing_matching','adoption','campaigns','analytics'];
 const steps=[
  ['account','Account','Register or sign in with your own credentials.','Any user'],
  ['report','Report an animal','Open Report animal, choose a permitted animal photograph, enter Hyderabad demo coordinates and submit.','Any signed-in user'],
@@ -19,8 +21,14 @@ export function DemoTour(){
  const [done,setDone]=React.useState<string[]>([]);
  const [message,setMessage]=React.useState('');
  const [busy,setBusy]=React.useState(false);
- return <main id="main-content" className="section"><span className="eyebrow">REVIEWER EXPERIENCE</span><h1>Explore PAWGUARD AI</h1><p>Guided demonstration · fictional community records · no actual dispatch, adoption or payments.</p><p>Current role: {user?.role??'Signed out'} · {done.length} / {steps.length} steps reviewed by you.</p>
- {user?.role==='administrator'&&<button className="primary" disabled={busy} onClick={async()=>{setBusy(true);try{await api('/demo/seed',{method:'POST'});setMessage('Demo community records ready.')}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}}>{busy?'Preparing…':'Prepare demo records'}</button>}
+ const [readiness,setReadiness]=React.useState<Readiness|null>(null);
+ const [readinessError,setReadinessError]=React.useState('');
+ const [checking,setChecking]=React.useState(false);
+ const [visited,setVisited]=React.useState<string[]>([]);
+ const check=React.useCallback(async()=>{if(!user)return;setChecking(true);setReadinessError('');try{setReadiness(await api<Readiness>('/demo/readiness'))}catch(e){setReadinessError(e instanceof Error?e.message:String(e))}finally{setChecking(false)}},[user]);
+ React.useEffect(()=>{setReadiness(null);setVisited([]);if(user)void check()},[user,check]);
+ return <main id="main-content" className="section"><span className="eyebrow">REVIEWER EXPERIENCE</span><h1>Explore PAWGUARD AI</h1><p>Guided demonstration · fictional community records · no actual dispatch, adoption or payments.</p><p>Current role: {user?.role??'Signed out'} · {done.length} / {steps.length} steps reviewed by you.</p><p>Feature readiness is derived from the running backend; it does not claim tests have passed or that an AI model has made a prediction.</p>{user&&<button className="plain-button" disabled={checking} onClick={()=>void check()}>{checking?'Checking…':'Refresh live readiness'}</button>}{readinessError&&<p role="alert">{readinessError}</p>}{readiness&&<p role="status">Backend checked: {readiness.checked_at} · Fictional shelters: {readiness.fixtures.fictional_shelters} · fictional animals: {readiness.fixtures.fictional_adoption_listings} · fictional campaigns: {readiness.fixtures.fictional_campaigns}</p>}
+ {user?.role==='administrator'&&<button className="primary" disabled={busy} onClick={async()=>{setBusy(true);try{await api('/demo/seed',{method:'POST'});setMessage('Demo community records ready.');await check()}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}}>{busy?'Preparing…':'Prepare demo records'}</button>}
  {message&&<p role="status">{message}</p>}
- <div className="shelter-grid">{steps.map(([path,title,description,role],i)=><article className="shelter-card" key={path}><small>STEP {i+1} · {role}</small><h2>{title}</h2><p>{description}</p><Link className="primary" to={'/'+path}>Open feature</Link><p><label><input type="checkbox" checked={done.includes(path)} onChange={e=>setDone(old=>e.target.checked?[...old,path]:old.filter(x=>x!==path))}/> Reviewed manually</label></p></article>)}</div><p>Use Account to switch authorized roles. A checked step is a presenter note, not an automated test result.</p></main>
+ <div className="shelter-grid">{steps.map(([path,title,description,role],i)=><article className="shelter-card" key={path}><small>STEP {i+1} · {role}</small>{readiness?.features[stepChecks[i]]&&<p><strong>Runtime status: {readiness.features[stepChecks[i]].status.replaceAll('_',' ')}</strong><small> {readiness.features[stepChecks[i]].detail}</small></p>}<h2>{title}</h2><p>{description}</p><Link className="primary" to={'/'+path}>Open feature</Link><p><label><input type="checkbox" checked={done.includes(path)} onChange={e=>setDone(old=>e.target.checked?[...old,path]:old.filter(x=>x!==path))}/> Reviewed manually</label></p></article>)}</div><p>Demo review checklist is stored only for this page session; checked items are not certified tests. Use Account to switch authorized roles. A checked step is a presenter note, not an automated test result.</p></main>
 }
