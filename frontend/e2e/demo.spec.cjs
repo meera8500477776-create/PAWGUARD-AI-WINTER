@@ -38,7 +38,9 @@ test('seeded community supports adoption and simulated giving',async({page,reque
  await page.locator('input[name=password]').fill('Demo-test-password-2026!');
  await page.getByRole('button',{name:'Create account'}).click();
  await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
- await page.goto('http://127.0.0.1:5173/adoption');
+ await expect(page.getByText('citizen',{exact:true})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>Boolean(sessionStorage.getItem('pawguard_session')))).toBe(true);
+ await page.getByRole('link',{name:'Adoption centre',exact:true}).click();
  const animal=page.locator('article').filter({has:page.getByRole('heading',{name:'DEMO - Milo',exact:true})});
  await animal.getByLabel('Application note').fill('CI demonstration application');
  await animal.getByRole('button',{name:'Apply to adopt (demo)'}).click();
