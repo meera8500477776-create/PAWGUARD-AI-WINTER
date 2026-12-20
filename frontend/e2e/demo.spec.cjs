@@ -65,6 +65,7 @@ test('guided tour exposes honest backend readiness without fabricated prediction
  await page.locator('input[name=password]').fill('Demo-test-password-2026!');
  await page.getByRole('button',{name:'Create account'}).click();
  await expect(page.getByRole('heading',{name:'Your account'})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>Boolean(sessionStorage.getItem('pawguard_session')))).toBe(true);
  await page.goto('http://127.0.0.1:5173/demo');
  await expect(page.getByRole('heading',{name:'Explore PAWGUARD AI'})).toBeVisible();
  await expect(page.getByText('Current role: citizen',{exact:false})).toBeVisible();
